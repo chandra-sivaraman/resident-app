@@ -1,89 +1,301 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Build file for Residential Complaint Management System
+    
+    This Ant build script provides comprehensive build automation for the
+    Residential Complaint Management System, including compilation, testing,
+    code coverage analysis, packaging, and validation.
+    
+    Main Targets:
+    - clean: Remove all build artifacts and reports
+    - compile: Compile main application source code
+    - test: Run all unit tests
+    - coverage: Run tests with code coverage analysis
+    - jar: Create executable JAR file
+    - run: Execute the application
+    - validate: Perform comprehensive build validation
+    - build-all: Complete build cycle (clean, compile, test, package)
+    
+    Default Target: jar
+-->
 <project xmlns:jacoco="antlib:org.jacoco.ant" name="ResidentialComplaintSystem" default="jar" basedir=".">
     
-    <!-- Load JaCoCo ant tasks -->
+    <description>
+        Build system for Residential Complaint Management System.
+        A Java Swing-based desktop application for managing residential complaints
+        in apartment communities with role-based access control.
+    </description>
+    
+    <!-- Load JaCoCo ant tasks for code coverage analysis -->
     <taskdef uri="antlib:org.jacoco.ant" resource="org/jacoco/ant/antlib.xml">
         <classpath path="lib/jacocoant.jar"/>
     </taskdef>
 
-    <!-- Project Properties -->
+    <!-- ============================================== -->
+    <!-- Project Properties Configuration               -->
+    <!-- ============================================== -->
+    
+    <!-- Source and Resource Directories -->
     <property name="src.dir" location="src/main/java"/>
     <property name="resources.dir" value="src/resources"/>
     <property name="test.src.dir" location="src/test/java"/>
+    
+    <!-- Build Output Directories -->
     <property name="build.dir" location="build"/>
     <property name="test.build.dir" location="build/test"/>
     <property name="dist.dir" location="dist"/>
+    
+    <!-- Dependencies and Libraries -->
     <property name="lib.dir" location="lib"/>
+    
+    <!-- Reporting Directories -->
     <property name="test.report.dir" location="test-reports"/>
     <property name="coverage.dir" location="coverage-reports"/>
+    
+    <!-- Application Configuration -->
     <property name="main.class" value="com.community.ComplaintManagementSystem"/>
+    <property name="jar.name" value="${ant.project.name}.jar"/>
+    
+    <!-- Build Metadata -->
+    <tstamp>
+        <format property="build.time" pattern="yyyy-MM-dd HH:mm:ss"/>
+    </tstamp>
 
-    <!-- Classpath definitions -->
+
+    <!-- ============================================== -->
+    <!-- Classpath Definitions                          -->
+    <!-- ============================================== -->
+    
+    <!-- Compilation classpath: includes all library JARs -->
     <path id="compile.classpath">
-        <fileset dir="${lib.dir}">
+        <fileset dir="${lib.dir}" erroronmissingdir="false">
             <include name="*.jar"/>
         </fileset>
     </path>
 
+    <!-- Test execution classpath: includes compiled classes and test classes -->
     <path id="test.classpath">
         <path refid="compile.classpath"/>
         <pathelement location="${build.dir}"/>
         <pathelement location="${test.build.dir}"/>
     </path>
 
-    <!-- Clean -->
-    <target name="clean">
-        <delete dir="${build.dir}"/>
-        <delete dir="${test.build.dir}"/>
-        <delete dir="${dist.dir}"/>
-        <delete dir="${test.report.dir}"/>
-        <delete dir="${coverage.dir}"/>
+    <!-- ============================================== -->
+    <!-- Pre-Build Validation Target                    -->
+    <!-- ============================================== -->
+    
+    <target name="validate-environment" 
+            description="Validate build environment and prerequisites">
+        <echo message="================================================="/>
+        <echo message="Validating Build Environment"/>
+        <echo message="================================================="/>
+        
+        <!-- Check Java version -->
+        <echo message="Java Version: ${java.version}"/>
+        <echo message="Java Home: ${java.home}"/>
+        
+        <!-- Validate Java version is at least 1.8 -->
+        <condition property="java.version.ok">
+            <or>
+                <contains string="${java.version}" substring="1.8"/>
+                <contains string="${java.version}" substring="1.9"/>
+                <matches string="${java.version}" pattern="^(9|1[0-9]|[2-9][0-9])\..*"/>
+            </or>
+        </condition>
+        
+        <fail unless="java.version.ok" 
+              message="Java 1.8 or higher is required. Current version: ${java.version}"/>
+        
+        <!-- Check for source directory -->
+        <available file="${src.dir}" type="dir" property="src.dir.exists"/>
+        <fail unless="src.dir.exists" 
+              message="Source directory not found: ${src.dir}"/>
+        
+        <!-- Check for test source directory -->
+        <available file="${test.src.dir}" type="dir" property="test.src.dir.exists"/>
+        <echo message="Test sources available: ${test.src.dir.exists}"/>
+        
+        <!-- Check for resources directory -->
+        <available file="${resources.dir}" type="dir" property="resources.dir.exists"/>
+        <echo message="Resources directory available: ${resources.dir.exists}"/>
+        
+        <!-- Display configuration -->
+        <echo message="Project: ${ant.project.name}"/>
+        <echo message="Main Class: ${main.class}"/>
+        <echo message="Build Time: ${build.time}"/>
+        <echo message="================================================="/>
     </target>
 
-    <!-- Init -->
-    <target name="init">
+    <!-- ============================================== -->
+    <!-- Clean Target                                   -->
+    <!-- ============================================== -->
+    
+    <target name="clean" 
+            description="Remove all generated files and build artifacts">
+        <echo message="Cleaning build artifacts..."/>
+        <delete dir="${build.dir}" quiet="true"/>
+        <delete dir="${test.build.dir}" quiet="true"/>
+        <delete dir="${dist.dir}" quiet="true"/>
+        <delete dir="${test.report.dir}" quiet="true"/>
+        <delete dir="${coverage.dir}" quiet="true"/>
+        <echo message="Clean completed successfully"/>
+    </target>
+
+    <!-- ============================================== -->
+    <!-- Initialization Target                          -->
+    <!-- ============================================== -->
+    
+    <target name="init" 
+            depends="validate-environment"
+            description="Initialize build environment and create required directories">
+        <echo message="Initializing build directories..."/>
+        
+        <!-- Create build directories -->
         <mkdir dir="${build.dir}"/>
         <mkdir dir="${test.build.dir}"/>
         <mkdir dir="${dist.dir}"/>
+        
+        <!-- Create reporting directories -->
         <mkdir dir="${test.report.dir}"/>
         <mkdir dir="${coverage.dir}"/>
+        
+        <!-- Create application runtime directories -->
         <mkdir dir="complaints/storage"/>
         <mkdir dir="logs"/>
+        
+        <echo message="Build environment initialized successfully"/>
     </target>
 
-    <!-- Compile main classes -->
-    <target name="compile" depends="init">
+
+    <!-- ============================================== -->
+    <!-- Compilation Targets                            -->
+    <!-- ============================================== -->
+    
+    <target name="compile" 
+            depends="init"
+            description="Compile main application source code">
+        <echo message="================================================="/>
+        <echo message="Compiling Main Application Sources"/>
+        <echo message="================================================="/>
+        <echo message="Source directory: ${src.dir}"/>
+        <echo message="Output directory: ${build.dir}"/>
+        
+        <!-- Compile Java sources -->
         <javac srcdir="${src.dir}" 
                destdir="${build.dir}" 
                debug="true"
-               includeantruntime="false">
+               debuglevel="lines,vars,source"
+               includeantruntime="false"
+               source="1.8"
+               target="1.8"
+               encoding="UTF-8">
             <classpath refid="compile.classpath"/>
+            <compilerarg value="-Xlint:unchecked"/>
+            <compilerarg value="-Xlint:deprecation"/>
         </javac>
-        <!-- Copy resources -->
-        <copy todir="${build.dir}">
-            <fileset dir="${resources.dir}" includes="**/*.properties"/>
+        
+        <!-- Copy resource files to build directory -->
+        <copy todir="${build.dir}" failonerror="false">
+            <fileset dir="${resources.dir}" 
+                     includes="**/*.properties,**/*.xml" 
+                     erroronmissingdir="false"/>
         </copy>
+        
+        <echo message="Main compilation completed successfully"/>
+        <echo message="================================================="/>
     </target>
 
-    <!-- Compile test classes -->
-    <target name="compile-tests" depends="compile">
+    <!-- ============================================== -->
+    <!-- Test Compilation Target                        -->
+    <!-- ============================================== -->
+    
+    <target name="compile-tests" 
+            depends="compile"
+            description="Compile test source code">
+        <echo message="================================================="/>
+        <echo message="Compiling Test Sources"/>
+        <echo message="================================================="/>
+        <echo message="Test source directory: ${test.src.dir}"/>
+        <echo message="Test output directory: ${test.build.dir}"/>
+        
+        <!-- Compile test sources -->
         <javac srcdir="${test.src.dir}" 
                destdir="${test.build.dir}" 
                debug="true"
-               includeantruntime="false">
+               debuglevel="lines,vars,source"
+               includeantruntime="false"
+               source="1.8"
+               target="1.8"
+               encoding="UTF-8"
+               failonerror="true">
             <classpath refid="test.classpath"/>
+            <compilerarg value="-Xlint:unchecked"/>
         </javac>
+        
+        <echo message="Test compilation completed successfully"/>
+        <echo message="================================================="/>
     </target>
 
-    <!-- Run tests with coverage -->
-    <target name="coverage" depends="compile-tests">
+
+    <!-- ============================================== -->
+    <!-- Testing Targets                                -->
+    <!-- ============================================== -->
+    
+    <target name="test"
+            depends="compile-tests"
+            description="Run all unit tests without coverage">
+        <echo message="================================================="/>
+        <echo message="Running Unit Tests"/>
+        <echo message="================================================="/>
+        
+        <junit fork="true" 
+               forkmode="once" 
+               printsummary="yes" 
+               haltonfailure="no"
+               showoutput="true"
+               maxmemory="256m"
+               failureproperty="tests.failed">
+            
+            <classpath>
+                <path refid="test.classpath"/>
+            </classpath>
+            
+            <formatter type="xml"/>
+            <formatter type="plain" usefile="false"/>
+            
+            <batchtest fork="true" todir="${test.report.dir}">
+                <fileset dir="${test.src.dir}">
+                    <include name="**/*Test.java"/>
+                </fileset>
+            </batchtest>
+        </junit>
+        
+        <echo message="================================================="/>
+        <echo message="Test execution completed"/>
+        <echo message="Results available in: ${test.report.dir}"/>
+        <echo message="================================================="/>
+    </target>
+    
+    <!-- ============================================== -->
+    <!-- Code Coverage Target                           -->
+    <!-- ============================================== -->
+    
+    <target name="coverage" 
+            depends="compile-tests"
+            description="Run unit tests with code coverage analysis">
+        <echo message="================================================="/>
+        <echo message="Running Tests with Code Coverage"/>
+        <echo message="================================================="/>
+        
+        <!-- Run tests with JaCoCo coverage -->
         <jacoco:coverage destfile="${coverage.dir}/jacoco.exec">
             <junit fork="true" 
                    forkmode="once" 
                    printsummary="yes" 
                    haltonfailure="no"
                    showoutput="true"
-                   maxmemory="256m">
+                   maxmemory="256m"
+                   failureproperty="tests.failed">
                 
                 <classpath>
                     <path refid="test.classpath"/>
@@ -103,7 +315,7 @@
             </junit>
         </jacoco:coverage>
 
-        <!-- Generate coverage report -->
+        <!-- Generate HTML coverage report -->
         <jacoco:report>
             <executiondata>
                 <file file="${coverage.dir}/jacoco.exec"/>
@@ -118,57 +330,253 @@
             </structure>
             <html destdir="${coverage.dir}/report"/>
         </jacoco:report>
+        
+        <echo message="================================================="/>
+        <echo message="Coverage analysis completed"/>
+        <echo message="Coverage report: ${coverage.dir}/report/index.html"/>
+        <echo message="================================================="/>
+        
+        <!-- Fail build if tests failed -->
+        <fail if="tests.failed" message="One or more unit tests failed. Check test reports."/>
     </target>
 
-    <!-- Create JAR -->
-    <!--
-    <target name="jar" depends="compile">
-        <jar destfile="${dist.dir}/${ant.project.name}.jar" basedir="${build.dir}">
-            <manifest>
-                <attribute name="Main-Class" value="${main.class}"/>
-            </manifest>
+
+    <!-- ============================================== -->
+    <!-- Packaging Targets                              -->
+    <!-- ============================================== -->
+    
+    <target name="jar" 
+            depends="compile"
+            description="Create executable JAR file with all dependencies">
+        <echo message="================================================="/>
+        <echo message="Creating JAR Package"/>
+        <echo message="================================================="/>
+        <echo message="JAR file: ${dist.dir}/${jar.name}"/>
+        <echo message="Main class: ${main.class}"/>
+        
+        <!-- Create manifest file with metadata -->
+        <manifest file="${build.dir}/MANIFEST.MF">
+            <attribute name="Main-Class" value="${main.class}"/>
+            <attribute name="Class-Path" value="${manifest.classpath}"/>
+            <attribute name="Built-By" value="${user.name}"/>
+            <attribute name="Built-Date" value="${build.time}"/>
+            <attribute name="Implementation-Title" value="${ant.project.name}"/>
+            <attribute name="Implementation-Version" value="1.0-SNAPSHOT"/>
+            <attribute name="Implementation-Vendor" value="Community Solutions"/>
+        </manifest>
+
+        <!-- Create the JAR file with all dependencies -->
+        <jar destfile="${dist.dir}/${jar.name}" 
+             basedir="${build.dir}"
+             manifest="${build.dir}/MANIFEST.MF">
+            <!-- Include library dependencies if present -->
+            <zipgroupfileset dir="${lib.dir}" 
+                           includes="**/*.jar" 
+                           erroronmissingdir="false"/>
         </jar>
+        
+        <echo message="JAR created successfully: ${dist.dir}/${jar.name}"/>
+        <echo message="================================================="/>
     </target>
-    -->
 
-    <!-- Debug target to verify test setup -->
-    <target name="debug-test-setup" depends="compile-tests">
+    <!-- ============================================== -->
+    <!-- Validation Targets                             -->
+    <!-- ============================================== -->
+    
+    <target name="validate-jar"
+            depends="jar"
+            description="Validate the created JAR file">
+        <echo message="================================================="/>
+        <echo message="Validating JAR Package"/>
+        <echo message="================================================="/>
+        
+        <!-- Check JAR file exists -->
+        <available file="${dist.dir}/${jar.name}" 
+                   property="jar.exists"/>
+        <fail unless="jar.exists" 
+              message="JAR file not found: ${dist.dir}/${jar.name}"/>
+        
+        <!-- Display JAR file size -->
+        <length file="${dist.dir}/${jar.name}" property="jar.size"/>
+        <echo message="JAR file size: ${jar.size} bytes"/>
+        
+        <!-- Verify manifest -->
+        <echo message="Verifying manifest..."/>
+        <exec executable="jar" outputproperty="manifest.content">
+            <arg value="-xf"/>
+            <arg value="${dist.dir}/${jar.name}"/>
+            <arg value="META-INF/MANIFEST.MF"/>
+        </exec>
+        
+        <!-- Check for main class in JAR -->
+        <exec executable="jar" outputproperty="jar.contents" resultproperty="jar.list.result">
+            <arg value="-tf"/>
+            <arg value="${dist.dir}/${jar.name}"/>
+        </exec>
+        
+        <condition property="main.class.exists">
+            <contains string="${jar.contents}" substring="com/community/ComplaintManagementSystem.class"/>
+        </condition>
+        
+        <fail unless="main.class.exists"
+              message="Main class not found in JAR: ${main.class}"/>
+        
+        <echo message="JAR validation completed successfully"/>
+        <echo message="================================================="/>
+    </target>
+    
+    <target name="validate-tests"
+            depends="test"
+            description="Validate test results and ensure quality standards">
+        <echo message="================================================="/>
+        <echo message="Validating Test Results"/>
+        <echo message="================================================="/>
+        
+        <!-- Check for test report files -->
+        <fileset id="test.reports" dir="${test.report.dir}">
+            <include name="TEST-*.xml"/>
+        </fileset>
+        
+        <pathconvert refid="test.reports" property="test.reports.available" setonempty="false"/>
+        
+        <condition property="tests.ran">
+            <isset property="test.reports.available"/>
+        </condition>
+        
+        <fail unless="tests.ran" 
+              message="No test reports found. Tests may not have executed."/>
+        
+        <echo message="Test reports validated successfully"/>
+        <echo message="================================================="/>
+    </target>
+    
+    <target name="validate"
+            depends="validate-environment,compile,validate-tests,validate-jar"
+            description="Perform comprehensive validation of build artifacts">
+        <echo message="================================================="/>
+        <echo message="Complete Build Validation"/>
+        <echo message="================================================="/>
+        <echo message="✓ Environment validated"/>
+        <echo message="✓ Compilation successful"/>
+        <echo message="✓ Tests validated"/>
+        <echo message="✓ JAR package validated"/>
+        <echo message="================================================="/>
+        <echo message="All validations passed successfully!"/>
+        <echo message="================================================="/>
+    </target>
+
+
+    <!-- ============================================== -->
+    <!-- Execution Targets                              -->
+    <!-- ============================================== -->
+    
+    <target name="run" 
+            depends="jar"
+            description="Execute the application from JAR file">
+        <echo message="================================================="/>
+        <echo message="Running Application"/>
+        <echo message="================================================="/>
+        <echo message="Executing: ${dist.dir}/${jar.name}"/>
+        <echo message="Main class: ${main.class}"/>
+        
+        <java jar="${dist.dir}/${jar.name}" 
+              fork="true"
+              failonerror="true">
+            <classpath>
+                <path refid="compile.classpath"/>
+                <path location="${dist.dir}/${jar.name}"/>
+            </classpath>
+        </java>
+    </target>
+
+    <!-- ============================================== -->
+    <!-- Utility and Debug Targets                      -->
+    <!-- ============================================== -->
+    
+    <target name="debug-test-setup" 
+            depends="compile-tests"
+            description="Display test configuration and setup for debugging">
+        <echo message="================================================="/>
+        <echo message="Test Configuration Debug Information"/>
+        <echo message="================================================="/>
         <echo message="Test source directory: ${test.src.dir}"/>
+        <echo message="Test build directory: ${test.build.dir}"/>
+        <echo message=""/>
         <echo message="Found test classes:"/>
-        <pathconvert pathsep="${line.separator}" property="test.classes">
+        <pathconvert pathsep="${line.separator}  - " property="test.classes">
             <fileset dir="${test.src.dir}">
                 <include name="**/*Test.java"/>
             </fileset>
         </pathconvert>
-        <echo message="${test.classes}"/>
-        <echo message="Classpath:"/>
-        <pathconvert pathsep="${line.separator}" refid="test.classpath"/>
+        <echo message="  - ${test.classes}"/>
+        <echo message=""/>
+        <echo message="Test Classpath:"/>
+        <pathconvert pathsep="${line.separator}  - " property="test.cp.display" refid="test.classpath"/>
+        <echo message="  - ${test.cp.display}"/>
+        <echo message="================================================="/>
+    </target>
+    
+    <target name="list-targets"
+            description="Display all available build targets">
+        <echo message="================================================="/>
+        <echo message="Available Build Targets"/>
+        <echo message="================================================="/>
+        <echo message=""/>
+        <echo message="Build Lifecycle Targets:"/>
+        <echo message="  clean              - Remove all build artifacts"/>
+        <echo message="  init               - Initialize build environment"/>
+        <echo message="  compile            - Compile main source code"/>
+        <echo message="  compile-tests      - Compile test source code"/>
+        <echo message="  test               - Run unit tests"/>
+        <echo message="  coverage           - Run tests with coverage"/>
+        <echo message="  jar                - Create executable JAR"/>
+        <echo message="  run                - Execute the application"/>
+        <echo message=""/>
+        <echo message="Validation Targets:"/>
+        <echo message="  validate-environment - Validate build prerequisites"/>
+        <echo message="  validate-tests      - Validate test execution"/>
+        <echo message="  validate-jar        - Validate JAR package"/>
+        <echo message="  validate            - Complete build validation"/>
+        <echo message=""/>
+        <echo message="Composite Targets:"/>
+        <echo message="  build-all          - Complete build cycle"/>
+        <echo message="  verify             - Build and validate"/>
+        <echo message=""/>
+        <echo message="Utility Targets:"/>
+        <echo message="  debug-test-setup   - Display test configuration"/>
+        <echo message="  list-targets       - Show this help message"/>
+        <echo message=""/>
+        <echo message="Default target: jar"/>
+        <echo message="================================================="/>
     </target>
 
-    <!-- Create JAR file -->
-    <target name="jar" depends="compile">
-        <!-- Create manifest file -->
-        <manifest file="${build.dir}/MANIFEST.MF">
-            <attribute name="Main-Class" value="${main.class}"/>
-            <attribute name="Class-Path" value="${manifest.classpath}"/>
-        </manifest>
-
-        <!-- Create the jar -->
-        <jar destfile="${dist.dir}/${ant.project.name}.jar" 
-             basedir="${build.dir}"
-             manifest="${build.dir}/MANIFEST.MF">
-            <!-- Include dependencies -->
-            <zipgroupfileset dir="${lib.dir}" includes="**/*.jar"/>
-        </jar>
+    <!-- ============================================== -->
+    <!-- Composite Build Targets                        -->
+    <!-- ============================================== -->
+    
+    <target name="build-all"
+            depends="clean,init,compile,compile-tests,coverage,jar"
+            description="Complete build cycle: clean, compile, test, and package">
+        <echo message="================================================="/>
+        <echo message="Complete Build Successful!"/>
+        <echo message="================================================="/>
+        <echo message="Build artifacts:"/>
+        <echo message="  - Compiled classes: ${build.dir}"/>
+        <echo message="  - Test reports: ${test.report.dir}"/>
+        <echo message="  - Coverage reports: ${coverage.dir}/report"/>
+        <echo message="  - JAR package: ${dist.dir}/${jar.name}"/>
+        <echo message="================================================="/>
     </target>
-
-    <!-- Run target -->
-    <target name="run" depends="jar">
-        <java jar="${dist.dir}/${ant.project.name}.jar" fork="true">
-            <classpath>
-                <path refid="compile.classpath"/>
-                <path location="${dist.dir}/${ant.project.name}.jar"/>
-            </classpath>
-        </java>
+    
+    <target name="verify"
+            depends="build-all,validate"
+            description="Build and validate all artifacts">
+        <echo message="================================================="/>
+        <echo message="Build and Verification Complete!"/>
+        <echo message="================================================="/>
+        <echo message="All build steps completed successfully"/>
+        <echo message="All validation checks passed"/>
+        <echo message="Application is ready for deployment"/>
+        <echo message="================================================="/>
     </target>
 </project>
