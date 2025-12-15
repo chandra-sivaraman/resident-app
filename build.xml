@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:jacoco="antlib:org.jacoco.ant" name="ResidentialComplaintSystem" default="jar" basedir=".">
+    
+    <!-- Load JaCoCo ant tasks -->
+    <taskdef uri="antlib:org.jacoco.ant" resource="org/jacoco/ant/antlib.xml">
+        <classpath path="lib/jacocoant.jar"/>
+    </taskdef>
+
+    <!-- Project Properties -->
+    <property name="src.dir" location="src/main/java"/>
+    <property name="resources.dir" value="src/resources"/>
+    <property name="test.src.dir" location="src/test/java"/>
+    <property name="build.dir" location="build"/>
+    <property name="test.build.dir" location="build/test"/>
+    <property name="dist.dir" location="dist"/>
+    <property name="lib.dir" location="lib"/>
+    <property name="test.report.dir" location="test-reports"/>
+    <property name="coverage.dir" location="coverage-reports"/>
+    <property name="main.class" value="com.community.ComplaintManagementSystem"/>
+
+    <!-- Classpath definitions -->
+    <path id="compile.classpath">
+        <fileset dir="${lib.dir}">
+            <include name="*.jar"/>
+        </fileset>
+    </path>
+
+    <path id="test.classpath">
+        <path refid="compile.classpath"/>
+        <pathelement location="${build.dir}"/>
+        <pathelement location="${test.build.dir}"/>
+    </path>
+
+    <!-- Clean -->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${test.build.dir}"/>
+        <delete dir="${dist.dir}"/>
+        <delete dir="${test.report.dir}"/>
+        <delete dir="${coverage.dir}"/>
+    </target>
+
+    <!-- Init -->
+    <target name="init">
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${test.build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+        <mkdir dir="${test.report.dir}"/>
+        <mkdir dir="${coverage.dir}"/>
+        <mkdir dir="complaints/storage"/>
+        <mkdir dir="logs"/>
+    </target>
+
+    <!-- Compile main classes -->
+    <target name="compile" depends="init">
+        <javac srcdir="${src.dir}" 
+               destdir="${build.dir}" 
+               debug="true"
+               includeantruntime="false">
+            <classpath refid="compile.classpath"/>
+        </javac>
+        <!-- Copy resources -->
+        <copy todir="${build.dir}">
+            <fileset dir="${resources.dir}" includes="**/*.properties"/>
+        </copy>
+    </target>
+
+    <!-- Compile test classes -->
+    <target name="compile-tests" depends="compile">
+        <javac srcdir="${test.src.dir}" 
+               destdir="${test.build.dir}" 
+               debug="true"
+               includeantruntime="false">
+            <classpath refid="test.classpath"/>
+        </javac>
+    </target>
+
+    <!-- Run tests with coverage -->
+    <target name="coverage" depends="compile-tests">
+        <jacoco:coverage destfile="${coverage.dir}/jacoco.exec">
+            <junit fork="true" 
+                   forkmode="once" 
+                   printsummary="yes" 
+                   haltonfailure="no"
+                   showoutput="true"
+                   maxmemory="256m">
+                
+                <classpath>
+                    <path refid="test.classpath"/>
+                </classpath>
+                
+                <formatter type="xml"/>
+                <formatter type="plain" usefile="false"/>
+                
+                <batchtest fork="true" todir="${test.report.dir}">
+                    <fileset dir="${test.src.dir}">
+                        <include name="**/*Test.java"/>
+                    </fileset>
+                </batchtest>
+
+                <sysproperty key="net.sourceforge.cobertura.datafile"
+                    file="${coverage.dir}/cobertura.ser"/>
+            </junit>
+        </jacoco:coverage>
+
+        <!-- Generate coverage report -->
+        <jacoco:report>
+            <executiondata>
+                <file file="${coverage.dir}/jacoco.exec"/>
+            </executiondata>
+            <structure name="Residential Complaint System">
+                <classfiles>
+                    <fileset dir="${build.dir}"/>
+                </classfiles>
+                <sourcefiles encoding="UTF-8">
+                    <fileset dir="${src.dir}"/>
+                </sourcefiles>
+            </structure>
+            <html destdir="${coverage.dir}/report"/>
+        </jacoco:report>
+    </target>
+
+    <!-- Create JAR -->
+    <!--
+    <target name="jar" depends="compile">
+        <jar destfile="${dist.dir}/${ant.project.name}.jar" basedir="${build.dir}">
+            <manifest>
+                <attribute name="Main-Class" value="${main.class}"/>
+            </manifest>
+        </jar>
+    </target>
+    -->
+
+    <!-- Debug target to verify test setup -->
+    <target name="debug-test-setup" depends="compile-tests">
+        <echo message="Test source directory: ${test.src.dir}"/>
+        <echo message="Found test classes:"/>
+        <pathconvert pathsep="${line.separator}" property="test.classes">
+            <fileset dir="${test.src.dir}">
+                <include name="**/*Test.java"/>
+            </fileset>
+        </pathconvert>
+        <echo message="${test.classes}"/>
+        <echo message="Classpath:"/>
+        <pathconvert pathsep="${line.separator}" refid="test.classpath"/>
+    </target>
+
+    <!-- Create JAR file -->
+    <target name="jar" depends="compile">
+        <!-- Create manifest file -->
+        <manifest file="${build.dir}/MANIFEST.MF">
+            <attribute name="Main-Class" value="${main.class}"/>
+            <attribute name="Class-Path" value="${manifest.classpath}"/>
+        </manifest>
+
+        <!-- Create the jar -->
+        <jar destfile="${dist.dir}/${ant.project.name}.jar" 
+             basedir="${build.dir}"
+             manifest="${build.dir}/MANIFEST.MF">
+            <!-- Include dependencies -->
+            <zipgroupfileset dir="${lib.dir}" includes="**/*.jar"/>
+        </jar>
+    </target>
+
+    <!-- Run target -->
+    <target name="run" depends="jar">
+        <java jar="${dist.dir}/${ant.project.name}.jar" fork="true">
+            <classpath>
+                <path refid="compile.classpath"/>
+                <path location="${dist.dir}/${ant.project.name}.jar"/>
+            </classpath>
+        </java>
+    </target>
+</project>
